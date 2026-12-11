@@ -1,5 +1,3 @@
-warn("กำลังโหลดสคริปต์ V4...")
-
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
 local VirtualInputManager = game:GetService("VirtualInputManager")
@@ -11,7 +9,6 @@ local playerGui = player:WaitForChild("PlayerGui")
 local CONFIG = {
 	Title = "My Script Hub",
 	TabName = "Fram",
-	BannerImageId = "rbxassetid://1234567890",
 	CircleSize = 54,
 	CircleText = "UI",
 	FruitList = {
@@ -30,11 +27,11 @@ local CONFIG = {
 	}
 }
 
-local guiName = "MyFramHubUI_V4"
-local old1 = CoreGui:FindFirstChild(guiName)
-if old1 then old1:Destroy() end
-local old2 = playerGui:FindFirstChild(guiName)
-if old2 then old2:Destroy() end
+local guiName = "MyFramHubUI_Final"
+for _, parent in ipairs({ CoreGui, playerGui }) do
+	local old = parent:FindFirstChild(guiName)
+	if old then old:Destroy() end
+end
 
 local screenGui = Instance.new("ScreenGui")
 screenGui.Name = guiName
@@ -42,16 +39,31 @@ screenGui.ResetOnSpawn = false
 screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 screenGui.DisplayOrder = 1000
 screenGui.Parent = playerGui
+pcall(function() screenGui.Parent = CoreGui end)
 
-pcall(function()
-	screenGui.Parent = CoreGui
-end)
+local function addCorner(obj, r)
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0, r)
+	c.Parent = obj
+	return c
+end
 
--- ==========================================
--- 1. ปุ่มวงกลมตอนย่อ UI (54x54)
--- ==========================================
+local function makeBtn(parent, text, bg, order, height)
+	local b = Instance.new("TextButton")
+	if order then b.LayoutOrder = order end
+	if height then b.Size = UDim2.new(1, 0, 0, height) end
+	b.BackgroundColor3 = bg
+	b.Text = text
+	b.TextColor3 = Color3.fromRGB(245, 248, 255)
+	b.TextSize = 11
+	b.Font = Enum.Font.GothamBold
+	b.Parent = parent
+	addCorner(b, 6)
+	return b
+end
+
+-- 1. ปุ่มวงกลมตอนย่อ (54x54)
 local circleBtn = Instance.new("TextButton")
-circleBtn.Name = "CircleToggle"
 circleBtn.Size = UDim2.new(0, CONFIG.CircleSize, 0, CONFIG.CircleSize)
 circleBtn.Position = UDim2.new(0, 24, 0.5, -CONFIG.CircleSize / 2)
 circleBtn.BackgroundColor3 = Color3.fromRGB(32, 35, 43)
@@ -62,49 +74,35 @@ circleBtn.Font = Enum.Font.GothamBold
 circleBtn.Visible = false
 circleBtn.Active = true
 circleBtn.Parent = screenGui
-
-local circleCorner = Instance.new("UICorner")
-circleCorner.CornerRadius = UDim.new(1, 0)
-circleCorner.Parent = circleBtn
+addCorner(circleBtn, 999)
 
 local circleStroke = Instance.new("UIStroke")
 circleStroke.Color = Color3.fromRGB(58, 120, 220)
 circleStroke.Thickness = 2
 circleStroke.Parent = circleBtn
 
--- ==========================================
 -- 2. หน้าต่างหลัก
--- ==========================================
 local mainWindow = Instance.new("Frame")
-mainWindow.Name = "MainWindow"
-mainWindow.Size = UDim2.new(0, 520, 0, 445)
-mainWindow.Position = UDim2.new(0.5, -260, 0.5, -222)
+mainWindow.Size = UDim2.new(0, 510, 0, 415)
+mainWindow.Position = UDim2.new(0.5, -255, 0.5, -207)
 mainWindow.BackgroundColor3 = Color3.fromRGB(24, 26, 32)
 mainWindow.BorderSizePixel = 0
 mainWindow.Active = true
 mainWindow.Parent = screenGui
-
-local winCorner = Instance.new("UICorner")
-winCorner.CornerRadius = UDim.new(0, 10)
-winCorner.Parent = mainWindow
+addCorner(mainWindow, 10)
 
 local winStroke = Instance.new("UIStroke")
 winStroke.Color = Color3.fromRGB(60, 65, 80)
 winStroke.Thickness = 1
 winStroke.Parent = mainWindow
 
--- TopBar
 local topBar = Instance.new("Frame")
-topBar.Name = "TopBar"
 topBar.Size = UDim2.new(1, 0, 0, 38)
 topBar.BackgroundColor3 = Color3.fromRGB(32, 35, 43)
 topBar.BorderSizePixel = 0
 topBar.Active = true
 topBar.Parent = mainWindow
-
-local topCorner = Instance.new("UICorner")
-topCorner.CornerRadius = UDim.new(0, 10)
-topCorner.Parent = topBar
+addCorner(topBar, 10)
 
 local titleLabel = Instance.new("TextLabel")
 titleLabel.Size = UDim2.new(1, -80, 1, 0)
@@ -118,7 +116,6 @@ titleLabel.TextXAlignment = Enum.TextXAlignment.Left
 titleLabel.Parent = topBar
 
 local minimizeBtn = Instance.new("TextButton")
-minimizeBtn.Name = "MinimizeBtn"
 minimizeBtn.Size = UDim2.new(0, 32, 0, 26)
 minimizeBtn.Position = UDim2.new(1, -40, 0.5, -13)
 minimizeBtn.BackgroundColor3 = Color3.fromRGB(65, 75, 95)
@@ -126,16 +123,11 @@ minimizeBtn.Text = "-"
 minimizeBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
 minimizeBtn.TextSize = 18
 minimizeBtn.Font = Enum.Font.GothamBold
-minimizeBtn.Active = true
 minimizeBtn.Parent = topBar
+addCorner(minimizeBtn, 6)
 
-local minCorner = Instance.new("UICorner")
-minCorner.CornerRadius = UDim.new(0, 6)
-minCorner.Parent = minimizeBtn
-
--- Sidebar
 local sidebar = Instance.new("Frame")
-sidebar.Size = UDim2.new(0, 115, 1, -38)
+sidebar.Size = UDim2.new(0, 110, 1, -38)
 sidebar.Position = UDim2.new(0, 0, 0, 38)
 sidebar.BackgroundColor3 = Color3.fromRGB(28, 31, 38)
 sidebar.BorderSizePixel = 0
@@ -150,23 +142,15 @@ framTabBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
 framTabBtn.TextSize = 14
 framTabBtn.Font = Enum.Font.GothamBold
 framTabBtn.Parent = sidebar
+addCorner(framTabBtn, 6)
 
-local tabCorner = Instance.new("UICorner")
-tabCorner.CornerRadius = UDim.new(0, 6)
-tabCorner.Parent = framTabBtn
-
--- Content Page
 local framPage = Instance.new("Frame")
-framPage.Name = "FramPage"
-framPage.Size = UDim2.new(1, -131, 1, -54)
-framPage.Position = UDim2.new(0, 123, 0, 46)
+framPage.Size = UDim2.new(1, -126, 1, -54)
+framPage.Position = UDim2.new(0, 118, 0, 46)
 framPage.BackgroundColor3 = Color3.fromRGB(32, 35, 43)
 framPage.BorderSizePixel = 0
 framPage.Parent = mainWindow
-
-local pageCorner = Instance.new("UICorner")
-pageCorner.CornerRadius = UDim.new(0, 8)
-pageCorner.Parent = framPage
+addCorner(framPage, 8)
 
 local listLayout = Instance.new("UIListLayout")
 listLayout.Padding = UDim.new(0, 6)
@@ -180,49 +164,32 @@ pagePad.PaddingRight = UDim.new(0, 8)
 pagePad.PaddingBottom = UDim.new(0, 8)
 pagePad.Parent = framPage
 
--- กรอบรูปภาพ
-local bannerImg = Instance.new("ImageLabel")
-bannerImg.LayoutOrder = 1
-bannerImg.Size = UDim2.new(1, 0, 0, 38)
-bannerImg.BackgroundColor3 = Color3.fromRGB(24, 26, 32)
-bannerImg.BorderSizePixel = 0
-bannerImg.Image = CONFIG.BannerImageId
-bannerImg.ScaleType = Enum.ScaleType.Crop
-bannerImg.Parent = framPage
-
-local bannerCorner = Instance.new("UICorner")
-bannerCorner.CornerRadius = UDim.new(0, 6)
-bannerCorner.Parent = bannerImg
-
--- หัวข้อเลือกผลไม้
 local selectLabel = Instance.new("TextLabel")
-selectLabel.LayoutOrder = 2
+selectLabel.LayoutOrder = 1
 selectLabel.Size = UDim2.new(1, 0, 0, 16)
 selectLabel.BackgroundTransparency = 1
-selectLabel.Text = "เลือกผลไม้ที่ต้องการเก็บ (กดเลือกได้หลายอัน หรือปล่อย All):"
+selectLabel.Text = "เลือกผลไม้ที่ต้องการเก็บ (กดเลือกได้หลายชนิด หรือปล่อย All):"
 selectLabel.TextColor3 = Color3.fromRGB(220, 226, 235)
 selectLabel.TextSize = 11
 selectLabel.Font = Enum.Font.GothamBold
 selectLabel.TextXAlignment = Enum.TextXAlignment.Left
 selectLabel.Parent = framPage
 
--- กล่องเลื่อนเลือกผลไม้
+-- กล่องเลือกผลไม้
 local collectAllFruits = true
 local selectedPresets = {}
+local fruitButtons = {}
 
 local fruitScroll = Instance.new("ScrollingFrame")
-fruitScroll.LayoutOrder = 3
-fruitScroll.Size = UDim2.new(1, 0, 0, 102)
+fruitScroll.LayoutOrder = 2
+fruitScroll.Size = UDim2.new(1, 0, 0, 114)
 fruitScroll.BackgroundColor3 = Color3.fromRGB(24, 26, 32)
 fruitScroll.BorderSizePixel = 0
 fruitScroll.ScrollBarThickness = 4
 fruitScroll.CanvasSize = UDim2.new(0, 0, 0, 0)
 fruitScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
 fruitScroll.Parent = framPage
-
-local scrollCorner = Instance.new("UICorner")
-scrollCorner.CornerRadius = UDim.new(0, 6)
-scrollCorner.Parent = fruitScroll
+addCorner(fruitScroll, 6)
 
 local gridLayout = Instance.new("UIGridLayout")
 gridLayout.CellSize = UDim2.new(0.315, 0, 0, 22)
@@ -237,24 +204,10 @@ gridPad.PaddingRight = UDim.new(0, 8)
 gridPad.PaddingBottom = UDim.new(0, 5)
 gridPad.Parent = fruitScroll
 
-local fruitButtons = {}
+local allBtn = makeBtn(fruitScroll, "ทั้งหมด (All)", Color3.fromRGB(46, 160, 95), 1, nil)
 
-local allBtn = Instance.new("TextButton")
-allBtn.LayoutOrder = 1
-allBtn.BackgroundColor3 = Color3.fromRGB(46, 160, 95)
-allBtn.Text = "ทั้งหมด (All)"
-allBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
-allBtn.TextSize = 11
-allBtn.Font = Enum.Font.GothamBold
-allBtn.Parent = fruitScroll
-
-local allCorner = Instance.new("UICorner")
-allCorner.CornerRadius = UDim.new(0, 4)
-allCorner.Parent = allBtn
-
--- ช่องพิมพ์ชื่อผลไม้เพิ่ม
 local customBox = Instance.new("TextBox")
-customBox.LayoutOrder = 4
+customBox.LayoutOrder = 3
 customBox.Size = UDim2.new(1, 0, 0, 26)
 customBox.BackgroundColor3 = Color3.fromRGB(24, 26, 32)
 customBox.BorderSizePixel = 0
@@ -267,10 +220,7 @@ customBox.Font = Enum.Font.Gotham
 customBox.ClearTextOnFocus = false
 customBox.TextXAlignment = Enum.TextXAlignment.Left
 customBox.Parent = framPage
-
-local boxCorner = Instance.new("UICorner")
-boxCorner.CornerRadius = UDim.new(0, 6)
-boxCorner.Parent = customBox
+addCorner(customBox, 6)
 
 local boxPad = Instance.new("UIPadding")
 boxPad.PaddingLeft = UDim.new(0, 8)
@@ -280,11 +230,9 @@ boxPad.Parent = customBox
 local function refreshFruitButtons()
 	allBtn.BackgroundColor3 = collectAllFruits and Color3.fromRGB(46, 160, 95) or Color3.fromRGB(48, 53, 65)
 	for fName, b in pairs(fruitButtons) do
-		if not collectAllFruits and selectedPresets[fName] then
-			b.BackgroundColor3 = Color3.fromRGB(58, 120, 220)
-		else
-			b.BackgroundColor3 = Color3.fromRGB(44, 49, 60)
-		end
+		b.BackgroundColor3 = (not collectAllFruits and selectedPresets[fName])
+			and Color3.fromRGB(58, 120, 220)
+			or Color3.fromRGB(44, 49, 60)
 	end
 end
 
@@ -296,21 +244,9 @@ allBtn.MouseButton1Click:Connect(function()
 end)
 
 for idx, fruitName in ipairs(CONFIG.FruitList) do
-	local b = Instance.new("TextButton")
-	b.LayoutOrder = idx + 1
-	b.BackgroundColor3 = Color3.fromRGB(44, 49, 60)
-	b.Text = fruitName
-	b.TextColor3 = Color3.fromRGB(240, 244, 248)
+	local b = makeBtn(fruitScroll, fruitName, Color3.fromRGB(44, 49, 60), idx + 1, nil)
 	b.TextSize = 10
-	b.Font = Enum.Font.GothamBold
-	b.Parent = fruitScroll
-
-	local bc = Instance.new("UICorner")
-	bc.CornerRadius = UDim.new(0, 4)
-	bc.Parent = b
-
 	fruitButtons[fruitName] = b
-
 	b.MouseButton1Click:Connect(function()
 		collectAllFruits = false
 		selectedPresets[fruitName] = not selectedPresets[fruitName]
@@ -338,26 +274,22 @@ customBox:GetPropertyChangedSignal("Text"):Connect(function()
 	refreshFruitButtons()
 end)
 
--- ==========================================
--- 3. ปุ่มแยก: ตั้ง Base / Auto Egg / Auto เก็บผลไม้ & ตัดต้น
--- ==========================================
+-- ปุ่มควบคุมหลัก
 local savedBaseCFrame = nil
 local autoEggEnabled = false
 local autoFarmEnabled = false
 local ignoredObjects = {}
 
-local setBaseBtn = Instance.new("TextButton")
-setBaseBtn.LayoutOrder = 5
-setBaseBtn.Size = UDim2.new(1, 0, 0, 28)
-setBaseBtn.BackgroundColor3 = Color3.fromRGB(58, 120, 220)
-setBaseBtn.Text = "📍 ตั้งจุด Base (ยังไม่ตั้ง)"
-setBaseBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
-setBaseBtn.TextSize = 11
-setBaseBtn.Font = Enum.Font.GothamBold
-setBaseBtn.Parent = framPage
+local setBaseBtn = makeBtn(framPage, "📍 ตั้งจุด Base (ยังไม่ตั้ง)", Color3.fromRGB(58, 120, 220), 4, 28)
+local autoEggBtn = makeBtn(framPage, "🥚 Auto Egg (หยิบผลไม้ใส่ไข่): ปิด (OFF)", Color3.fromRGB(44, 49, 60), 5, 28)
+local autoFarmBtn = makeBtn(framPage, "🪓 Auto เก็บผลไม้ & ตัดต้น (กลับ Base): ปิด (OFF)", Color3.fromRGB(44, 49, 60), 6, 32)
 
-local setBaseCorner = Instance.new("UICorner")
-setBaseCorner.CornerRadius = UDim.new(0, 6)
-setBaseCorner.Parent = setBaseBtn
-
-local autoEggBtn = Instance.new("TextButton"
+local statusLabel = Instance.new("TextLabel")
+statusLabel.LayoutOrder = 7
+statusLabel.Size = UDim2.new(1, 0, 0, 20)
+statusLabel.BackgroundTransparency = 1
+statusLabel.Text = "สถานะ: พร้อมใช้งาน"
+statusLabel.TextColor3 = Color3.fromRGB(160, 170, 185)
+statusLabel.TextSize = 11
+statusLabel.Font = Enum.Font.Gotham
+statusLabel.TextXAlignment = Enum.
