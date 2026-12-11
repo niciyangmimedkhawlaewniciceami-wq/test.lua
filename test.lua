@@ -1,3 +1,5 @@
+warn("กำลังโหลดหน้าต่าง UI...")
+
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
 local CoreGui = game:GetService("CoreGui")
@@ -5,35 +7,33 @@ local CoreGui = game:GetService("CoreGui")
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
 
--- ตั้งค่าเบื้องต้น (แก้ไขข้อความหรือรหัสรูปตรงนี้ได้เลย)
 local CONFIG = {
 	Title = "My Script Hub",
 	FirstTabName = "Fram",
-	BannerImageId = "rbxassetid://1234567890" -- เปลี่ยนตัวเลขเป็น Asset ID รูปของคุณ
+	BannerImageId = "rbxassetid://1234567890"
 }
 
--- ป้องกันการสร้างหน้าต่างซ้ำเวลาเทสต์รันหลายรอบ
 local guiName = "MyCustomHubUI"
 local existing = CoreGui:FindFirstChild(guiName) or playerGui:FindFirstChild(guiName)
 if existing then
 	existing:Destroy()
 end
 
--- เลือก Parent (ลอง CoreGui ก่อน ถ้าไม่รองรับให้ตกมาที่ PlayerGui)
 local parentTarget = playerGui
 pcall(function()
-	if CoreGui then
-		parentTarget = CoreGui
-	end
+	screenGui.Parent = CoreGui
 end)
 
 local screenGui = Instance.new("ScreenGui")
 screenGui.Name = guiName
 screenGui.ResetOnSpawn = false
 screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-screenGui.Parent = parentTarget
+screenGui.Parent = playerGui
 
--- หน้าต่างหลัก (Window)
+pcall(function()
+	screenGui.Parent = CoreGui
+end)
+
 local mainWindow = Instance.new("Frame")
 mainWindow.Name = "MainWindow"
 mainWindow.Size = UDim2.new(0, 480, 0, 310)
@@ -52,7 +52,6 @@ windowStroke.Color = Color3.fromRGB(60, 65, 80)
 windowStroke.Thickness = 1
 windowStroke.Parent = mainWindow
 
--- แถบหัวหน้าต่าง (TopBar สำหรับลากย้าย)
 local topBar = Instance.new("Frame")
 topBar.Name = "TopBar"
 topBar.Size = UDim2.new(1, 0, 0, 38)
@@ -83,7 +82,6 @@ titleLabel.Font = Enum.Font.GothamBold
 titleLabel.TextXAlignment = Enum.TextXAlignment.Left
 titleLabel.Parent = topBar
 
--- ปุ่มย่อ/ขยายหน้าต่าง
 local minimizeBtn = Instance.new("TextButton")
 minimizeBtn.Name = "MinimizeBtn"
 minimizeBtn.Size = UDim2.new(0, 28, 0, 24)
@@ -99,7 +97,6 @@ local minCorner = Instance.new("UICorner")
 minCorner.CornerRadius = UDim.new(0, 6)
 minCorner.Parent = minimizeBtn
 
--- แถบหมวดหมู่ด้านซ้าย (Sidebar)
 local sidebar = Instance.new("Frame")
 sidebar.Name = "Sidebar"
 sidebar.Size = UDim2.new(0, 130, 1, -38)
@@ -118,7 +115,6 @@ sidebarPadding.PaddingLeft = UDim.new(0, 8)
 sidebarPadding.PaddingRight = UDim.new(0, 8)
 sidebarPadding.Parent = sidebar
 
--- ปุ่มหมวดหมู่แรก: Fram
 local framTabBtn = Instance.new("TextButton")
 framTabBtn.Name = "FramTab"
 framTabBtn.Size = UDim2.new(1, 0, 0, 34)
@@ -133,7 +129,6 @@ local framTabCorner = Instance.new("UICorner")
 framTabCorner.CornerRadius = UDim.new(0, 6)
 framTabCorner.Parent = framTabBtn
 
--- พื้นที่เนื้อหาด้านขวา (ContentArea)
 local contentArea = Instance.new("Frame")
 contentArea.Name = "ContentArea"
 contentArea.Size = UDim2.new(1, -130, 1, -38)
@@ -141,7 +136,6 @@ contentArea.Position = UDim2.new(0, 130, 0, 38)
 contentArea.BackgroundTransparency = 1
 contentArea.Parent = mainWindow
 
--- หน้าเนื้อหาของหมวดหมู่ Fram
 local framPage = Instance.new("ScrollingFrame")
 framPage.Name = "FramPage"
 framPage.Size = UDim2.new(1, -20, 1, -20)
@@ -168,7 +162,6 @@ framPadding.PaddingRight = UDim.new(0, 10)
 framPadding.PaddingBottom = UDim.new(0, 10)
 framPadding.Parent = framPage
 
--- หัวข้อในหมวดหมู่ Fram
 local framHeader = Instance.new("TextLabel")
 framHeader.Name = "FramHeader"
 framHeader.Size = UDim2.new(1, 0, 0, 24)
@@ -180,7 +173,6 @@ framHeader.Font = Enum.Font.GothamBold
 framHeader.TextXAlignment = Enum.TextXAlignment.Left
 framHeader.Parent = framPage
 
--- กล่องรูปภาพในหมวดหมู่ Fram
 local framImage = Instance.new("ImageLabel")
 framImage.Name = "FramBanner"
 framImage.Size = UDim2.new(1, 0, 0, 120)
@@ -199,7 +191,6 @@ imgStroke.Color = Color3.fromRGB(55, 60, 74)
 imgStroke.Thickness = 1
 imgStroke.Parent = framImage
 
--- ระบบลากย้ายหน้าต่างด้วย TopBar
 local dragging = false
 local dragStart
 local startPos
@@ -230,7 +221,6 @@ UserInputService.InputEnded:Connect(function(input)
 	end
 end)
 
--- ฟังก์ชันย่อ/ขยายหน้าต่าง
 local isMinimized = false
 minimizeBtn.MouseButton1Click:Connect(function()
 	isMinimized = not isMinimized
@@ -245,7 +235,6 @@ minimizeBtn.MouseButton1Click:Connect(function()
 	end
 end)
 
--- คลิกแท็บ Fram เพื่อแสดงหน้าเนื้อหา Fram
 framTabBtn.MouseButton1Click:Connect(function()
 	framPage.Visible = true
 end)
