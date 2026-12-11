@@ -360,4 +360,4 @@ local setBaseCorner = Instance.new("UICorner")
 setBaseCorner.CornerRadius = UDim.new(0, 6)
 setBaseCorner.Parent = setBaseBtn
 
-local autoEggBtn = Instance.new("Text
+local autoEggBtn = Instance.new("TextButton"
