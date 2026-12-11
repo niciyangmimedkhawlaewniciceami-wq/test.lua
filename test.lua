@@ -89,8 +89,8 @@ circleStroke.Parent = circleBtn
 -- ==========================================
 local mainWindow = Instance.new("Frame")
 mainWindow.Name = "MainWindow"
-mainWindow.Size = UDim2.new(0, 520, 0, 440)
-mainWindow.Position = UDim2.new(0.5, -260, 0.5, -220)
+mainWindow.Size = UDim2.new(0, 520, 0, 445)
+mainWindow.Position = UDim2.new(0.5, -260, 0.5, -222)
 mainWindow.BackgroundColor3 = Color3.fromRGB(24, 26, 32)
 mainWindow.BorderSizePixel = 0
 mainWindow.Active = true
@@ -231,7 +231,7 @@ framPadding.Parent = framPage
 local framImage = Instance.new("ImageLabel")
 framImage.Name = "FramBanner"
 framImage.LayoutOrder = 1
-framImage.Size = UDim2.new(1, 0, 0, 44)
+framImage.Size = UDim2.new(1, 0, 0, 40)
 framImage.BackgroundColor3 = Color3.fromRGB(24, 26, 32)
 framImage.BorderSizePixel = 0
 framImage.Image = CONFIG.BannerImageId
@@ -249,7 +249,7 @@ framHeader.Name = "FramHeader"
 framHeader.LayoutOrder = 2
 framHeader.Size = UDim2.new(1, 0, 0, 18)
 framHeader.BackgroundTransparency = 1
-framHeader.Text = CONFIG.FirstTabName .. " — เลือกผลไม้ที่ต้องการเก็บ (15 ชนิด)"
+framHeader.Text = CONFIG.FirstTabName .. " — เลือกผลไม้ที่ต้องการเก็บ"
 framHeader.TextColor3 = Color3.fromRGB(220, 226, 235)
 framHeader.TextSize = 12
 framHeader.Font = Enum.Font.GothamBold
@@ -257,14 +257,14 @@ framHeader.TextXAlignment = Enum.TextXAlignment.Left
 framHeader.ZIndex = 13
 framHeader.Parent = framPage
 
--- 3. กล่องเลื่อนเลือกชนิดผลไม้ครบทุกรายการ
+-- 3. กล่องเลื่อนเลือกผลไม้
 local collectAllFruits = true
 local selectedPresets = {}
 
 local presetScroll = Instance.new("ScrollingFrame")
 presetScroll.Name = "PresetScroll"
 presetScroll.LayoutOrder = 3
-presetScroll.Size = UDim2.new(1, 0, 0, 106)
+presetScroll.Size = UDim2.new(1, 0, 0, 102)
 presetScroll.BackgroundColor3 = Color3.fromRGB(24, 26, 32)
 presetScroll.BorderSizePixel = 0
 presetScroll.ScrollBarThickness = 4
@@ -307,14 +307,14 @@ local allBtnCorner = Instance.new("UICorner")
 allBtnCorner.CornerRadius = UDim.new(0, 4)
 allBtnCorner.Parent = allBtn
 
--- 4. ช่องพิมพ์ชื่อผลไม้เพิ่มเติม
+-- 4. ช่องพิมพ์ชื่อผลไม้เพิ่ม
 local customFruitBox = Instance.new("TextBox")
 customFruitBox.Name = "CustomFruitBox"
 customFruitBox.LayoutOrder = 4
 customFruitBox.Size = UDim2.new(1, 0, 0, 26)
 customFruitBox.BackgroundColor3 = Color3.fromRGB(24, 26, 32)
 customFruitBox.BorderSizePixel = 0
-customFruitBox.PlaceholderText = "พิมพ์ชื่อผลไม้เพิ่มได้ (คั่นด้วย ,) เช่น Dragonfruit, Durian"
+customFruitBox.PlaceholderText = "พิมพ์ชื่อผลไม้เพิ่ม (คั่นด้วย ,) เช่น Dragonfruit, Durian"
 customFruitBox.PlaceholderColor3 = Color3.fromRGB(125, 135, 150)
 customFruitBox.Text = ""
 customFruitBox.TextColor3 = Color3.fromRGB(240, 244, 248)
@@ -401,18 +401,21 @@ customFruitBox:GetPropertyChangedSignal("Text"):Connect(function()
 	refreshPresetVisuals()
 end)
 
--- 5. ปุ่มควบคุม Base / Egg / ลูปตัดและเก็บผลไม้
+-- ==========================================
+-- 5. ระบบแยก: Auto Egg / ตั้งจุด Base / ลูปตัดและเก็บผลไม้
+-- ==========================================
 local savedBaseCFrame = nil
 local autoFruitEnabled = false
-local autoFeedEggEnabled = true
+local autoEggEnabled = false -- แยก Auto Egg ออกมาเป็นสวิตช์อิสระ
 local ignoredObjects = {}
 
+-- ปุ่มตั้งจุด Base (หน้าแท่น Egg)
 local setBaseBtn = Instance.new("TextButton")
 setBaseBtn.Name = "SetBaseBtn"
 setBaseBtn.LayoutOrder = 5
 setBaseBtn.Size = UDim2.new(1, 0, 0, 28)
 setBaseBtn.BackgroundColor3 = Color3.fromRGB(58, 120, 220)
-setBaseBtn.Text = "📍 ตั้งจุด Base / หน้าแท่น Egg (ยังไม่ตั้ง)"
+setBaseBtn.Text = "📍 ตั้งจุด Base (ยังไม่ตั้ง)"
 setBaseBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
 setBaseBtn.TextSize = 11
 setBaseBtn.Font = Enum.Font.GothamBold
@@ -423,28 +426,30 @@ local setBaseCorner = Instance.new("UICorner")
 setBaseCorner.CornerRadius = UDim.new(0, 6)
 setBaseCorner.Parent = setBaseBtn
 
-local autoFeedBtn = Instance.new("TextButton")
-autoFeedBtn.Name = "AutoFeedBtn"
-autoFeedBtn.LayoutOrder = 6
-autoFeedBtn.Size = UDim2.new(1, 0, 0, 28)
-autoFeedBtn.BackgroundColor3 = Color3.fromRGB(46, 160, 95)
-autoFeedBtn.Text = "🥚 กลับ Base แล้วป้อน Egg เอง: เปิด (ON)"
-autoFeedBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
-autoFeedBtn.TextSize = 11
-autoFeedBtn.Font = Enum.Font.GothamBold
-autoFeedBtn.ZIndex = 13
-autoFeedBtn.Parent = framPage
+-- ปุ่มแยก: Auto Egg อัตโนมัติ (ทำงานอิสระได้)
+local autoEggBtn = Instance.new("TextButton")
+autoEggBtn.Name = "AutoEggBtn"
+autoEggBtn.LayoutOrder = 6
+autoEggBtn.Size = UDim2.new(1, 0, 0, 28)
+autoEggBtn.BackgroundColor3 = Color3.fromRGB(44, 49, 60)
+autoEggBtn.Text = "🥚 Auto Egg อัตโนมัติ: ปิด (OFF)"
+autoEggBtn.TextColor3 = Color3.fromRGB(240, 244, 248)
+autoEggBtn.TextSize = 11
+autoEggBtn.Font = Enum.Font.GothamBold
+autoEggBtn.ZIndex = 13
+autoEggBtn.Parent = framPage
 
-local autoFeedCorner = Instance.new("UICorner")
-autoFeedCorner.CornerRadius = UDim.new(0, 6)
-autoFeedCorner.Parent = autoFeedBtn
+local autoEggCorner = Instance.new("UICorner")
+autoEggCorner.CornerRadius = UDim.new(0, 6)
+autoEggBtn.Parent = autoEggBtn
 
+-- ปุ่มลูปฟาร์ม: เก็บผลร่วงก่อน -> ถ้าไม่มีค่อยวาปไปถือ Axe + Auto Swing ตัดต้น -> กลับ Base
 local autoFruitBtn = Instance.new("TextButton")
 autoFruitBtn.Name = "AutoFruitBtn"
 autoFruitBtn.LayoutOrder = 7
 autoFruitBtn.Size = UDim2.new(1, 0, 0, 30)
 autoFruitBtn.BackgroundColor3 = Color3.fromRGB(44, 49, 60)
-autoFruitBtn.Text = "🪓 ลูปตัดต้น & เก็บผลร่วง -> กลับ Base: ปิด (OFF)"
+autoFruitBtn.Text = "🪓 Auto Farm ผลไม้ & กลับ Base: ปิด (OFF)"
 autoFruitBtn.TextColor3 = Color3.fromRGB(240, 244, 248)
 autoFruitBtn.TextSize = 11
 autoFruitBtn.Font = Enum.Font.GothamBold
@@ -458,9 +463,9 @@ autoFruitCorner.Parent = autoFruitBtn
 local statusLabel = Instance.new("TextLabel")
 statusLabel.Name = "StatusLabel"
 statusLabel.LayoutOrder = 8
-statusLabel.Size = UDim2.new(1, 0, 0, 18)
+statusLabel.Size = UDim2.new(1, 0, 0, 20)
 statusLabel.BackgroundTransparency = 1
-statusLabel.Text = "สถานะ: ยืนหน้าแท่น Egg แล้วกดตั้งจุด Base ก่อนเริ่ม"
+statusLabel.Text = "สถานะ: พร้อมใช้งาน"
 statusLabel.TextColor3 = Color3.fromRGB(160, 170, 185)
 statusLabel.TextSize = 11
 statusLabel.Font = Enum.Font.Gotham
@@ -522,38 +527,52 @@ local function isTempIgnored(obj)
 	return false
 end
 
-local function equipAxeIfNeeded(char)
+-- หยิบขวาน (Axe) ขึ้นมาถือโดยเฉพาะก่อน
+local function equipAxe(char)
 	local equipped = char:FindFirstChildOfClass("Tool")
-	if equipped then return equipped end
+	if equipped and string.find(string.lower(equipped.Name), "axe", 1, true) then
+		return equipped
+	end
 
 	local backpack = player:FindFirstChild("Backpack")
 	if backpack then
+		-- หา Tool ที่มีคำว่า axe ก่อน
+		for _, item in ipairs(backpack:GetChildren()) do
+			if item:IsA("Tool") and string.find(string.lower(item.Name), "axe", 1, true) then
+				item.Parent = char
+				task.wait(0.1)
+				return item
+			end
+		end
+		-- ถ้าไม่มีคำว่า axe ให้หยิบ Tool แรกในกระเป๋าแทน
 		for _, item in ipairs(backpack:GetChildren()) do
 			if item:IsA("Tool") then
 				item.Parent = char
-				task.wait(0.08)
+				task.wait(0.1)
 				return item
 			end
 		end
 	end
-	return nil
+	return equipped
 end
 
-local function swingTool(char)
-	local tool = equipAxeIfNeeded(char)
+-- Auto Swing ขณะถือขวาน
+local function swingAxeOnce(char)
+	local tool = equipAxe(char)
 	if tool then
 		pcall(function() tool:Activate() end)
 	end
 	pcall(function()
 		local cam = workspace.CurrentCamera
-		local x = cam and (cam.ViewportSize.X * 0.5) or 500
-		local y = cam and (cam.ViewportSize.Y * 0.5) or 300
-		VirtualInputManager:SendMouseButtonEvent(x, y, 0, true, game, 0)
-		task.wait(0.04)
-		VirtualInputManager:SendMouseButtonEvent(x, y, 0, false, game, 0)
+		local cx = cam and (cam.ViewportSize.X * 0.5) or 500
+		local cy = cam and (cam.ViewportSize.Y * 0.5) or 300
+		VirtualInputManager:SendMouseButtonEvent(cx, cy, 0, true, game, 0)
+		task.wait(0.05)
+		VirtualInputManager:SendMouseButtonEvent(cx, cy, 0, false, game, 0)
 	end)
 end
 
+-- ค้นหาผลไม้ที่ "ร่วงอยู่บนพื้น" ก่อน (รวมผลไม้ที่มีคนตัดไว้แล้วด้วย)
 local function findDroppedFruit(hrpPos)
 	local bestPart = nil
 	local bestDist = math.huge
@@ -597,6 +616,7 @@ local function findDroppedFruit(hrpPos)
 	return bestPart
 end
 
+-- ค้นหาต้นผลไม้ (เมื่อไม่มีผลไม้ร่วงบนพื้น)
 local function findFruitTree(hrpPos)
 	local bestPart = nil
 	local bestDist = math.huge
@@ -641,13 +661,12 @@ local function countTools()
 	return total
 end
 
-local function feedEggAtBase(char)
-	if not savedBaseCFrame then return end
-
+-- ฟังก์ชันของระบบ Auto Egg แยกต่างหาก
+local function runAutoEggStep(char, hrp)
 	local bp = player:FindFirstChild("Backpack")
 	if bp then
 		for _, tool in ipairs(bp:GetChildren()) do
-			if tool:IsA("Tool") then
+			if tool:IsA("Tool") and not string.find(string.lower(tool.Name), "axe", 1, true) then
 				tool.Parent = char
 				task.wait(0.08)
 				pcall(function() tool:Activate() end)
@@ -658,7 +677,7 @@ local function feedEggAtBase(char)
 	for _, desc in ipairs(workspace:GetDescendants()) do
 		if desc:IsA("ProximityPrompt") and desc.Enabled then
 			local pPart = desc.Parent:IsA("BasePart") and desc.Parent or desc.Parent:FindFirstChildWhichIsA("BasePart", true)
-			if pPart and (pPart.Position - savedBaseCFrame.Position).Magnitude <= 16 then
+			if pPart and (pPart.Position - hrp.Position).Magnitude <= 16 then
 				local act = string.lower(desc.ActionText or "")
 				local objT = string.lower(desc.ObjectText or "")
 				if not string.find(act, "take", 1, true) and not string.find(objT, "take", 1, true) then
@@ -669,71 +688,112 @@ local function feedEggAtBase(char)
 	end
 end
 
+-- ลูปแยกสำหรับ Auto Egg (ทำงานเมื่อเปิด Auto Egg)
 task.spawn(function()
-	while task.wait(0.2) do
+	while task.wait(0.4) do
+		if autoEggEnabled then
+			local char = player.Character
+			local hrp = char and char:FindFirstChild("HumanoidRootPart")
+			if hrp then
+				runAutoEggStep(char, hrp)
+			end
+		end
+	end
+end)
+
+-- ลูปหลักของ Auto Farm ผลไม้:
+-- 1) เก็บผลร่วงก่อน (ถ้ามีคนตัดไว้แล้วก็เก็บเลย ไม่ต้องตัด)
+-- 2) ถ้าไม่มีผลร่วง -> วาปไปต้นไม้ -> ถือ Axe + Auto Swing จนผลร่วง -> เก็บผลร่วง
+-- 3) วาปกลับ Base แล้ววนลูปใหม่ (ลดการวาปถี่เพื่อไม่ให้แลค)
+task.spawn(function()
+	while task.wait(0.45) do
 		if autoFruitEnabled then
 			local char = player.Character
 			local hrp = char and char:FindFirstChild("HumanoidRootPart")
 			if hrp then
 				if not savedBaseCFrame then
 					savedBaseCFrame = hrp.CFrame
-					setBaseBtn.Text = "📍 ตั้งจุด Base / หน้าแท่น Egg (บันทึกอัตโนมัติแล้ว)"
+					setBaseBtn.Text = "📍 ตั้งจุด Base (บันทึกอัตโนมัติแล้ว)"
 					setBaseBtn.BackgroundColor3 = Color3.fromRGB(46, 160, 95)
 				end
 
+				-- ลำดับ 1: เช็กผลไม้ที่ร่วงอยู่บนพื้นก่อน (รวมที่คนอื่นตัดไว้แล้ว)
 				local dropped = findDroppedFruit(hrp.Position)
 				if dropped and dropped.Parent then
 					local beforeCount = countTools()
 					local dName = ((dropped.Parent:IsA("Model") or dropped.Parent:IsA("Tool")) and dropped.Parent.Name) or dropped.Name
-					statusLabel.Text = "สถานะ: วาปไปเก็บผลร่วง " .. dName
+					statusLabel.Text = "สถานะ: เก็บผลร่วง " .. dName
 
-					for _ = 1, 3 do
-						if not autoFruitEnabled or not dropped or not dropped.Parent then break end
-						hrp.CFrame = dropped.CFrame + Vector3.new(0, 2, 0)
-						local prompt = dropped:FindFirstChildOfClass("ProximityPrompt") or dropped.Parent:FindFirstChildOfClass("ProximityPrompt")
-						if prompt and prompt.Enabled then
-							pcall(function() fireproximityprompt(prompt) end)
-						end
-						pcall(function()
-							firetouchinterest(hrp, dropped, 0)
-							task.wait(0.04)
-							firetouchinterest(hrp, dropped, 1)
-						end)
-						task.wait(0.08)
+					-- วาปไปจุดผลร่วงครั้งเดียวแล้วลองเก็บ
+					hrp.CFrame = dropped.CFrame + Vector3.new(0, 2, 0)
+					local prompt = dropped:FindFirstChildOfClass("ProximityPrompt") or dropped.Parent:FindFirstChildOfClass("ProximityPrompt")
+					if prompt and prompt.Enabled then
+						pcall(function() fireproximityprompt(prompt) end)
 					end
+					pcall(function()
+						firetouchinterest(hrp, dropped, 0)
+						task.wait(0.05)
+						firetouchinterest(hrp, dropped, 1)
+					end)
+					task.wait(0.25)
 
 					if dropped and dropped.Parent and dropped:IsDescendantOf(workspace) and countTools() <= beforeCount then
-						ignoredObjects[dropped] = os.clock() + 10
+						ignoredObjects[dropped] = os.clock() + 12
 					end
 
+					-- เก็บเสร็จแล้วกลับ Base
 					if autoFruitEnabled and savedBaseCFrame then
-						statusLabel.Text = "สถานะ: กลับ Base" .. (autoFeedEggEnabled and " & ป้อนเข้า Egg..." or "...")
+						statusLabel.Text = "สถานะ: กลับ Base"
 						hrp.CFrame = savedBaseCFrame
-						task.wait(0.18)
-						if autoFeedEggEnabled then
-							feedEggAtBase(char)
-						end
+						task.wait(0.35)
 					end
 				else
+					-- ลำดับ 2: ไม่มีผลร่วง -> วาปไปหาต้นผลไม้ -> ถือ Axe + Auto Swing
 					local treePart = findFruitTree(hrp.Position)
 					if treePart and treePart.Parent then
 						local tName = ((treePart.Parent:IsA("Model") or treePart.Parent:IsA("Tool")) and treePart.Parent.Name) or treePart.Name
-						statusLabel.Text = "สถานะ: วาปไปตัดต้น " .. tName
+						statusLabel.Text = "สถานะ: ถือ Axe & Auto Swing ตัด " .. tName
 
-						for _ = 1, 5 do
+						equipAxe(char)
+						-- วาปไปยืนข้างต้นครั้งเดียว แล้ว Swing ต่อเนื่องไม่ต้องวาปย้ำถี่ๆ
+						hrp.CFrame = treePart.CFrame * CFrame.new(0, 0, 4.5) + Vector3.new(0, 1.5, 0)
+
+						for _ = 1, 8 do
 							if not autoFruitEnabled or not treePart or not treePart.Parent then break end
-							hrp.CFrame = treePart.CFrame * CFrame.new(0, 0, 4) + Vector3.new(0, 1.5, 0)
-							swingTool(char)
-							task.wait(0.16)
+							swingAxeOnce(char)
+							task.wait(0.22)
 							if findDroppedFruit(hrp.Position) then
 								break
+							end
+						end
+
+						-- ถ้ามีผลร่วงลงมาแล้ว ให้เก็บทันทีแล้วกลับ Base
+						local fallen = findDroppedFruit(hrp.Position)
+						if fallen and fallen.Parent and autoFruitEnabled then
+							statusLabel.Text = "สถานะ: เก็บผลที่ตัดร่วง..."
+							hrp.CFrame = fallen.CFrame + Vector3.new(0, 2, 0)
+							local prompt = fallen:FindFirstChildOfClass("ProximityPrompt") or fallen.Parent:FindFirstChildOfClass("ProximityPrompt")
+							if prompt and prompt.Enabled then
+								pcall(function() fireproximityprompt(prompt) end)
+							end
+							pcall(function()
+								firetouchinterest(hrp, fallen, 0)
+								task.wait(0.05)
+								firetouchinterest(hrp, fallen, 1)
+							end)
+							task.wait(0.25)
+
+							if autoFruitEnabled and savedBaseCFrame then
+								statusLabel.Text = "สถานะ: กลับ Base"
+								hrp.CFrame = savedBaseCFrame
+								task.wait(0.35)
 							end
 						end
 					else
 						if (hrp.Position - savedBaseCFrame.Position).Magnitude > 6 then
 							hrp.CFrame = savedBaseCFrame
 						end
-						statusLabel.Text = "สถานะ: รอต้น/ผลไม้ที่เลือก..."
+						statusLabel.Text = "สถานะ: รอผลร่วงหรือต้นผลไม้..."
 					end
 				end
 			end
@@ -746,20 +806,20 @@ setBaseBtn.MouseButton1Click:Connect(function()
 	local hrp = char and char:FindFirstChild("HumanoidRootPart")
 	if hrp then
 		savedBaseCFrame = hrp.CFrame
-		setBaseBtn.Text = "📍 ตั้งจุด Base / หน้าแท่น Egg (บันทึกแล้ว!)"
+		setBaseBtn.Text = "📍 ตั้งจุด Base (บันทึกแล้ว!)"
 		setBaseBtn.BackgroundColor3 = Color3.fromRGB(46, 160, 95)
-		statusLabel.Text = "สถานะ: บันทึกตำแหน่งหน้าแท่น Egg เรียบร้อย"
+		statusLabel.Text = "สถานะ: บันทึกจุด Base เรียบร้อย"
 	end
 end)
 
-autoFeedBtn.MouseButton1Click:Connect(function()
-	autoFeedEggEnabled = not autoFeedEggEnabled
-	if autoFeedEggEnabled then
-		autoFeedBtn.BackgroundColor3 = Color3.fromRGB(46, 160, 95)
-		autoFeedBtn.Text = "🥚 กลับ Base แล้วป้อน Egg เอง: เปิด (ON)"
+autoEggBtn.MouseButton1Click:Connect(function()
+	autoEggEnabled = not autoEggEnabled
+	if autoEggEnabled then
+		autoEggBtn.BackgroundColor3 = Color3.fromRGB(46, 160, 95)
+		autoEggBtn.Text = "🥚 Auto Egg อัตโนมัติ: เปิด (ON)"
 	else
-		autoFeedBtn.BackgroundColor3 = Color3.fromRGB(44, 49, 60)
-		autoFeedBtn.Text = "🥚 กลับ Base แล้วป้อน Egg เอง: ปิด (OFF - กลับเฉยๆ)"
+		autoEggBtn.BackgroundColor3 = Color3.fromRGB(44, 49, 60)
+		autoEggBtn.Text = "🥚 Auto Egg อัตโนมัติ: ปิด (OFF)"
 	end
 end)
 
@@ -767,11 +827,11 @@ autoFruitBtn.MouseButton1Click:Connect(function()
 	autoFruitEnabled = not autoFruitEnabled
 	if autoFruitEnabled then
 		autoFruitBtn.BackgroundColor3 = Color3.fromRGB(46, 160, 95)
-		autoFruitBtn.Text = "🪓 ลูปตัดต้น & เก็บผลร่วง -> กลับ Base: เปิด (ON)"
-		statusLabel.Text = "สถานะ: เริ่มลูปตัดต้นและเก็บผลไม้..."
+		autoFruitBtn.Text = "🪓 Auto Farm ผลไม้ & กลับ Base: เปิด (ON)"
+		statusLabel.Text = "สถานะ: เริ่มลูปเก็บผลร่วง / ตัดต้น..."
 	else
 		autoFruitBtn.BackgroundColor3 = Color3.fromRGB(44, 49, 60)
-		autoFruitBtn.Text = "🪓 ลูปตัดต้น & เก็บผลร่วง -> กลับ Base: ปิด (OFF)"
+		autoFruitBtn.Text = "🪓 Auto Farm ผลไม้ & กลับ Base: ปิด (OFF)"
 		statusLabel.Text = "สถานะ: ปิดการทำงานแล้ว"
 	end
 end)
@@ -859,4 +919,4 @@ framTabBtn.MouseButton1Click:Connect(function()
 	framPage.Visible = true
 end)
 
-warn("โหลด UI + รายชื่อผลไม้ 15 ชนิดสำเร็จแล้ว!")
+warn("โหลด UI แยก Auto Egg + ถือ Axe & Auto Swing + เก็บผลร่วงก่อนสำเร็จแล้ว!")
