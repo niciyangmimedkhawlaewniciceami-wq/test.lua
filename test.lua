@@ -27,7 +27,7 @@ local CONFIG = {
 	}
 }
 
-local guiName = "MyFramHubUI_Final"
+local guiName = "MyFramHubUI_Clean"
 for _, parent in ipairs({ CoreGui, playerGui }) do
 	local old = parent:FindFirstChild(guiName)
 	if old then old:Destroy() end
@@ -62,7 +62,7 @@ local function makeBtn(parent, text, bg, order, height)
 	return b
 end
 
--- 1. ปุ่มวงกลมตอนย่อ (54x54)
+-- ปุ่มวงกลมตอนย่อ (54x54)
 local circleBtn = Instance.new("TextButton")
 circleBtn.Size = UDim2.new(0, CONFIG.CircleSize, 0, CONFIG.CircleSize)
 circleBtn.Position = UDim2.new(0, 24, 0.5, -CONFIG.CircleSize / 2)
@@ -81,7 +81,7 @@ circleStroke.Color = Color3.fromRGB(58, 120, 220)
 circleStroke.Thickness = 2
 circleStroke.Parent = circleBtn
 
--- 2. หน้าต่างหลัก
+-- หน้าต่างหลัก
 local mainWindow = Instance.new("Frame")
 mainWindow.Size = UDim2.new(0, 510, 0, 415)
 mainWindow.Position = UDim2.new(0.5, -255, 0.5, -207)
@@ -175,7 +175,6 @@ selectLabel.Font = Enum.Font.GothamBold
 selectLabel.TextXAlignment = Enum.TextXAlignment.Left
 selectLabel.Parent = framPage
 
--- กล่องเลือกผลไม้
 local collectAllFruits = true
 local selectedPresets = {}
 local fruitButtons = {}
@@ -274,7 +273,6 @@ customBox:GetPropertyChangedSignal("Text"):Connect(function()
 	refreshFruitButtons()
 end)
 
--- ปุ่มควบคุมหลัก
 local savedBaseCFrame = nil
 local autoEggEnabled = false
 local autoFarmEnabled = false
@@ -292,4 +290,343 @@ statusLabel.Text = "สถานะ: พร้อมใช้งาน"
 statusLabel.TextColor3 = Color3.fromRGB(160, 170, 185)
 statusLabel.TextSize = 11
 statusLabel.Font = Enum.Font.Gotham
-statusLabel.TextXAlignment = Enum.
+statusLabel.TextXAlignment = Enum.TextXAlignment.Left
+statusLabel.Parent = framPage
+
+local function getAllFruitKeywords()
+	local t = {}
+	for _, v in ipairs(CONFIG.FruitList) do table.insert(t, v) end
+	for _, v in ipairs(CONFIG.ExtraKeywords) do table.insert(t, v) end
+	for part in string.gmatch(customBox.Text or "", "[^,]+") do
+		local clean = string.match(part, "^%s*(.-)%s*$")
+		if clean and clean ~= "" then table.insert(t, clean) end
+	end
+	return t
+end
+
+local function getKeywords()
+	if collectAllFruits then return getAllFruitKeywords() end
+	local t = {}
+	for k, active in pairs(selectedPresets) do
+		if active then
+			table.insert(t, k)
+			if string.lower(k) == "dragonfruit" then table.insert(t, "dargonfruit") end
+		end
+	end
+	for part in string.gmatch(customBox.Text or "", "[^,]+") do
+		local clean = string.match(part, "^%s*(.-)%s*$")
+		if clean and clean ~= "" then table.insert(t, clean) end
+	end
+	return (#t > 0) and t or CONFIG.FruitList
+end
+
+local function matchKeyword(str, list)
+	local s = string.lower(str or "")
+	for _, kw in ipairs(list) do
+		if string.find(s, string.lower(kw), 1, true) then return true end
+	end
+	return false
+end
+
+local function isFruitTool(tool)
+	if not tool or not tool:IsA("Tool") then return false end
+	if matchKeyword(tool.Name, CONFIG.WeaponKeywords) then return false end
+	return matchKeyword(tool.Name, getAllFruitKeywords())
+end
+
+local function isIgnored(obj)
+	local cur = obj
+	for _ = 1, 6 do
+		if not cur or cur == workspace then break end
+		if matchKeyword(cur.Name, CONFIG.IgnoreKeywords) then return true end
+		cur = cur.Parent
+	end
+	return false
+end
+
+local function isTempIgnored(obj)
+	local exp = ignoredObjects[obj]
+	if exp then
+		if os.clock() < exp then return true end
+		ignoredObjects[obj] = nil
+	end
+	return false
+end
+
+local function holdAxeOnly(char)
+	if not char then return nil end
+	local hum = char:FindFirstChildOfClass("Humanoid")
+	local current = char:FindFirstChildOfClass("Tool")
+	if current and string.find(string.lower(current.Name), "axe", 1, true) then
+		return current
+	end
+	local bp = player:FindFirstChild("Backpack")
+	if bp then
+		for _, item in ipairs(bp:GetChildren()) do
+			if item:IsA("Tool") and string.find(string.lower(item.Name), "axe", 1, true) then
+				if hum then pcall(function() hum:EquipTool(item) end) end
+				if item.Parent ~= char then item.Parent = char end
+				task.wait(0.1)
+				return item
+			end
+		end
+	end
+	return current
+end
+
+local function triggerAutoSwing(char)
+	local axe = holdAxeOnly(char)
+	if axe then pcall(function() axe:Activate() end) end
+	pcall(function()
+		local cam = workspace.CurrentCamera
+		local x = cam and (cam.ViewportSize.X * 0.5) or 500
+		local y = cam and (cam.ViewportSize.Y * 0.5) or 300
+		VirtualInputManager:SendMouseButtonEvent(x, y, 0, true, game, 0)
+		task.wait(0.04)
+		VirtualInputManager:SendMouseButtonEvent(x, y, 0, false, game, 0)
+	end)
+end
+
+local function findDroppedFruit(hrpPos)
+	local best, bestDist = nil, math.huge
+	local kws = getKeywords()
+	for _, obj in ipairs(workspace:GetDescendants()) do
+		if obj:IsA("BasePart") and obj.Parent and not obj:IsDescendantOf(player.Character) then
+			if isTempIgnored(obj) or isIgnored(obj) then continue end
+			if savedBaseCFrame and (obj.Position - savedBaseCFrame.Position).Magnitude < 12 then continue end
+			if matchKeyword(obj.Name, kws) or matchKeyword(obj.Parent.Name, kws) then
+				local low = string.lower(obj.Name)
+				local isTrunk = string.find(low, "trunk", 1, true) or string.find(low, "tree", 1, true) or string.find(low, "log", 1, true) or (obj.Size.Y > 8 and obj.Size.X > 6)
+				if not isTrunk then
+					local d = (obj.Position - hrpPos).Magnitude
+					if d < bestDist then bestDist = d best = obj end
+				end
+			end
+		end
+	end
+	return best
+end
+
+local function findFruitTree(hrpPos)
+	local best, bestDist = nil, math.huge
+	local kws = getKeywords()
+	for _, obj in ipairs(workspace:GetDescendants()) do
+		if obj:IsA("BasePart") and obj.Parent and not obj:IsDescendantOf(player.Character) then
+			if isTempIgnored(obj) or isIgnored(obj) then continue end
+			if savedBaseCFrame and (obj.Position - savedBaseCFrame.Position).Magnitude < 10 then continue end
+			if matchKeyword(obj.Name, kws) or matchKeyword(obj.Parent.Name, kws) or (obj.Parent.Parent and matchKeyword(obj.Parent.Parent.Name, kws)) then
+				local d = (obj.Position - hrpPos).Magnitude
+				if d < bestDist then bestDist = d best = obj end
+			end
+		end
+	end
+	return best
+end
+
+local function collectDroppedUntilDone(hrp, part)
+	if not part or not part.Parent then return false end
+	for _ = 1, 8 do
+		if not autoFarmEnabled or not part or not part.Parent or not part:IsDescendantOf(workspace) then return true end
+		hrp.CFrame = part.CFrame + Vector3.new(0, 1.5, 0)
+		local prompt = part:FindFirstChildOfClass("ProximityPrompt") or part.Parent:FindFirstChildOfClass("ProximityPrompt")
+		if prompt and prompt.Enabled and fireproximityprompt then pcall(function() fireproximityprompt(prompt) end) end
+		if firetouchinterest then
+			pcall(function()
+				firetouchinterest(hrp, part, 0)
+				task.wait(0.05)
+				firetouchinterest(hrp, part, 1)
+			end)
+		end
+		task.wait(0.25)
+	end
+	return not (part and part.Parent and part:IsDescendantOf(workspace))
+end
+
+local function triggerEggPrompts(hrp)
+	for _, desc in ipairs(workspace:GetDescendants()) do
+		if desc:IsA("ProximityPrompt") and desc.Enabled then
+			local pPart = desc.Parent:IsA("BasePart") and desc.Parent or desc.Parent:FindFirstChildWhichIsA("BasePart", true)
+			if pPart and (pPart.Position - hrp.Position).Magnitude <= 16 then
+				local act = string.lower(desc.ActionText or "")
+				local objT = string.lower(desc.ObjectText or "")
+				if not string.find(act, "take", 1, true) and not string.find(objT, "take", 1, true) then
+					if fireproximityprompt then pcall(function() fireproximityprompt(desc) end) end
+				end
+			end
+		end
+	end
+end
+
+task.spawn(function()
+	while task.wait(0.35) do
+		if autoEggEnabled then
+			local char = player.Character
+			local hrp = char and char:FindFirstChild("HumanoidRootPart")
+			local hum = char and char:FindFirstChildOfClass("Humanoid")
+			if char and hrp then
+				local holding = char:FindFirstChildOfClass("Tool")
+				if holding and isFruitTool(holding) then
+					triggerEggPrompts(hrp)
+					pcall(function() holding:Activate() end)
+				else
+					local bp = player:FindFirstChild("Backpack")
+					if bp then
+						for _, item in ipairs(bp:GetChildren()) do
+							if isFruitTool(item) then
+								if hum then pcall(function() hum:EquipTool(item) end) end
+								if item.Parent ~= char then item.Parent = char end
+								task.wait(0.1)
+								triggerEggPrompts(hrp)
+								pcall(function() item:Activate() end)
+								break
+							end
+						end
+					end
+				end
+			end
+		end
+	end
+end)
+
+task.spawn(function()
+	while task.wait(0.5) do
+		if autoFarmEnabled then
+			local char = player.Character
+			local hrp = char and char:FindFirstChild("HumanoidRootPart")
+			if hrp then
+				if not savedBaseCFrame then
+					savedBaseCFrame = hrp.CFrame
+					setBaseBtn.Text = "📍 ตั้งจุด Base (บันทึกอัตโนมัติแล้ว)"
+					setBaseBtn.BackgroundColor3 = Color3.fromRGB(46, 160, 95)
+				end
+
+				local dropped = findDroppedFruit(hrp.Position)
+				if dropped and dropped.Parent then
+					local dName = ((dropped.Parent:IsA("Model") or dropped.Parent:IsA("Tool")) and dropped.Parent.Name) or dropped.Name
+					statusLabel.Text = "สถานะ: เก็บผลร่วง " .. dName
+					if not collectDroppedUntilDone(hrp, dropped) and dropped and dropped.Parent then
+						ignoredObjects[dropped] = os.clock() + 12
+					end
+					if autoFarmEnabled and savedBaseCFrame then
+						statusLabel.Text = "สถานะ: เก็บแล้ว -> กลับ Base"
+						hrp.CFrame = savedBaseCFrame
+						task.wait(0.6)
+					end
+				else
+					local tree = findFruitTree(hrp.Position)
+					if tree and tree.Parent then
+						local tName = ((tree.Parent:IsA("Model") or tree.Parent:IsA("Tool")) and tree.Parent.Name) or tree.Name
+						statusLabel.Text = "สถานะ: ถือ Axe & Auto Swing " .. tName
+						hrp.CFrame = tree.CFrame * CFrame.new(0, 0, 4.5) + Vector3.new(0, 1.5, 0)
+						holdAxeOnly(char)
+
+						local fallen = nil
+						for _ = 1, 14 do
+							if not autoFarmEnabled or not tree or not tree.Parent then break end
+							triggerAutoSwing(char)
+							task.wait(0.3)
+							fallen = findDroppedFruit(hrp.Position)
+							if fallen then break end
+						end
+
+						if fallen and fallen.Parent and autoFarmEnabled then
+							statusLabel.Text = "สถานะ: เก็บผลที่ร่วง..."
+							collectDroppedUntilDone(hrp, fallen)
+							if autoFarmEnabled and savedBaseCFrame then
+								statusLabel.Text = "สถานะ: เก็บแล้ว -> กลับ Base"
+								hrp.CFrame = savedBaseCFrame
+								task.wait(0.6)
+							end
+						end
+					else
+						if (hrp.Position - savedBaseCFrame.Position).Magnitude > 6 then
+							hrp.CFrame = savedBaseCFrame
+						end
+						statusLabel.Text = "สถานะ: รอผลร่วงหรือต้นผลไม้..."
+					end
+				end
+			end
+		end
+	end
+end)
+
+setBaseBtn.MouseButton1Click:Connect(function()
+	local char = player.Character
+	local hrp = char and char:FindFirstChild("HumanoidRootPart")
+	if hrp then
+		savedBaseCFrame = hrp.CFrame
+		setBaseBtn.Text = "📍 ตั้งจุด Base (บันทึกแล้ว!)"
+		setBaseBtn.BackgroundColor3 = Color3.fromRGB(46, 160, 95)
+		statusLabel.Text = "สถานะ: บันทึกจุด Base เรียบร้อย"
+	end
+end)
+
+autoEggBtn.MouseButton1Click:Connect(function()
+	autoEggEnabled = not autoEggEnabled
+	autoEggBtn.BackgroundColor3 = autoEggEnabled and Color3.fromRGB(46, 160, 95) or Color3.fromRGB(44, 49, 60)
+	autoEggBtn.Text = autoEggEnabled and "🥚 Auto Egg (หยิบผลไม้ใส่ไข่): เปิด (ON)" or "🥚 Auto Egg (หยิบผลไม้ใส่ไข่): ปิด (OFF)"
+	statusLabel.Text = autoEggEnabled and "สถานะ: เปิด Auto Egg แล้ว" or "สถานะ: ปิด Auto Egg แล้ว"
+end)
+
+autoFarmBtn.MouseButton1Click:Connect(function()
+	autoFarmEnabled = not autoFarmEnabled
+	autoFarmBtn.BackgroundColor3 = autoFarmEnabled and Color3.fromRGB(46, 160, 95) or Color3.fromRGB(44, 49, 60)
+	autoFarmBtn.Text = autoFarmEnabled and "🪓 Auto เก็บผลไม้ & ตัดต้น (กลับ Base): เปิด (ON)" or "🪓 Auto เก็บผลไม้ & ตัดต้น (กลับ Base): ปิด (OFF)"
+	statusLabel.Text = autoFarmEnabled and "สถานะ: เริ่ม Auto เก็บผลไม้ & ตัดต้น" or "สถานะ: ปิด Auto เก็บผลไม้แล้ว"
+end)
+
+local draggingWin, dragWinStart, startWinPos = false, nil, nil
+local draggingCircle, circleMoved, dragCircleStart, startCirclePos = false, false, nil, nil
+
+topBar.InputBegan:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+		draggingWin = true
+		dragWinStart = input.Position
+		startWinPos = mainWindow.Position
+	end
+end)
+
+circleBtn.InputBegan:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+		draggingCircle = true
+		circleMoved = false
+		dragCircleStart = input.Position
+		startCirclePos = circleBtn.Position
+	end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+		if draggingWin then
+			local d = input.Position - dragWinStart
+			mainWindow.Position = UDim2.new(startWinPos.X.Scale, startWinPos.X.Offset + d.X, startWinPos.Y.Scale, startWinPos.Y.Offset + d.Y)
+		elseif draggingCircle then
+			local d = input.Position - dragCircleStart
+			if d.Magnitude > 6 then circleMoved = true end
+			circleBtn.Position = UDim2.new(startCirclePos.X.Scale, startCirclePos.X.Offset + d.X, startCirclePos.Y.Scale, startCirclePos.Y.Offset + d.Y)
+		end
+	end
+end)
+
+UserInputService.InputEnded:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+		draggingWin = false
+		draggingCircle = false
+	end
+end)
+
+minimizeBtn.MouseButton1Click:Connect(function()
+	draggingWin = false
+	mainWindow.Visible = false
+	circleBtn.Visible = true
+end)
+
+circleBtn.MouseButton1Click:Connect(function()
+	if not circleMoved then
+		draggingCircle = false
+		circleBtn.Visible = false
+		mainWindow.Visible = true
+	end
+end)
+
+warn("โหลด My Script Hub สำเร็จแล้ว!")
